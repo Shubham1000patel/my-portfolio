@@ -1,786 +1,861 @@
-/**
- * ═══════════════════════════════════════════════════════════════════
- * SHUBHAM PATEL PORTFOLIO - MAIN JAVASCRIPT
- * 
- * This file handles all interactive features:
- * 
- * 1.  Loader Dismissal         - Hides the splash screen after load
- * 2.  Theme Toggle             - Dark ↔ Light mode with localStorage
- * 3.  Navbar Scroll Effects    - Becomes opaque + active link highlight
- * 4.  Mobile Menu              - Hamburger toggle for mobile nav
- * 5.  Typewriter Effect        - Hero section animated role text
- * 6.  Particle Background      - Floating dots in hero section
- * 7.  Scroll Animations (AOS)  - Elements animate in as you scroll
- * 8.  Skill Bar Animations     - Progress bars fill when in viewport
- * 9.  Counter Animation        - Numbers count up when in viewport
- * 10. Contact Form             - AJAX submission to /api/contact
- * 11. Back to Top Button       - Shows/hides and scrolls to top
- * 12. Active Nav Highlight     - Highlights current section in navbar
- * ═══════════════════════════════════════════════════════════════════
- */
-
+/* ═══════════════════════════════════════════════════════════════
+   SHUBHAM PATEL PORTFOLIO — MAIN JAVASCRIPT v3.0 (app.js)
+   Features: Particle canvas, Typewriter, Animated skill bars,
+   AOS scroll animations, GitHub API integration, Blog modal,
+   Contact form, Dark/Light theme, Custom cursor, Smooth UX
+═══════════════════════════════════════════════════════════════ */
 'use strict';
 
-// ─────────────────────────────────────────────────────────────────
-// 1. LOADER - Hide the splash screen after page loads
-// ─────────────────────────────────────────────────────────────────
-/**
- * The loader is shown by default in HTML. After the page finishes
- * loading (DOMContentLoaded), we wait 1.8s then fade it out.
- * The CSS handles the actual fade animation via .hidden class.
- */
-window.addEventListener('DOMContentLoaded', () => {
-  const loader = document.getElementById('loader');
-  if (loader) {
-    setTimeout(() => {
-      loader.classList.add('hidden');
-      // Remove from DOM after animation completes to avoid blocking clicks
-      setTimeout(() => loader.remove(), 600);
-    }, 1800);
-  }
-
-  // Initialize all features when DOM is ready
-  initTheme();
+// ── BOOT ─────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  initLoader();
+  initCursor();
   initNavbar();
-  initMobileMenu();
+  initTheme();
+  initHeroCanvas();
   initTypewriter();
-  initParticles();
-  initScrollAnimations();
+  initAOS();
   initSkillBars();
-  initCounters();
+  initStatCounters();
+  initProjects();
+  initGitHub();
+  initBlog();
   initContactForm();
   initBackToTop();
-  initSmoothScroll();
+  initBlogModal();
+  initMobileMenu();
+  initParallax();
 });
 
+/* ════════════════════════════════════════════════════════════
+   LOADER
+════════════════════════════════════════════════════════════ */
+function initLoader() {
+  const loader = document.getElementById('loader');
+  if (!loader) return;
+  const hide = () => loader.classList.add('out');
+  window.addEventListener('load', () => setTimeout(hide, 600));
+  setTimeout(hide, 3500);
+}
 
-// ─────────────────────────────────────────────────────────────────
-// 2. THEME TOGGLE - Dark ↔ Light Mode
-// ─────────────────────────────────────────────────────────────────
-/**
- * Theme is stored in localStorage so it persists between page visits.
- * We toggle the [data-theme] attribute on the <html> element.
- * All CSS colors are defined as variables that change based on this attribute.
- */
-function initTheme() {
-  const themeToggle = document.getElementById('themeToggle');
-  const themeIcon = document.getElementById('themeIcon');
-  const htmlEl = document.documentElement;
+/* ════════════════════════════════════════════════════════════
+   CUSTOM CURSOR
+════════════════════════════════════════════════════════════ */
+function initCursor() {
+  const cur = document.getElementById('cursor');
+  const fol = document.getElementById('cursor-follower');
+  if (!cur || !fol || window.matchMedia('(pointer:coarse)').matches) return;
 
-  // Read saved theme from localStorage, default to 'dark'
-  const savedTheme = localStorage.getItem('portfolio-theme') || 'dark';
-  htmlEl.setAttribute('data-theme', savedTheme);
-  updateThemeIcon(savedTheme, themeIcon);
+  let mx = -200, my = -200, fx = -200, fy = -200;
+  let raf;
 
-  if (!themeToggle) return;
+  document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
 
-  themeToggle.addEventListener('click', () => {
-    const currentTheme = htmlEl.getAttribute('data-theme');
-    const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+  const tick = () => {
+    cur.style.left = mx + 'px'; cur.style.top = my + 'px';
+    fx += (mx - fx) * 0.11;
+    fy += (my - fy) * 0.11;
+    fol.style.left = fx + 'px'; fol.style.top = fy + 'px';
+    raf = requestAnimationFrame(tick);
+  };
+  tick();
 
-    // Apply theme with a smooth transition
-    htmlEl.setAttribute('data-theme', newTheme);
-    localStorage.setItem('portfolio-theme', newTheme);
-    updateThemeIcon(newTheme, themeIcon);
+  document.addEventListener('mouseleave', () => {
+    cur.style.opacity = '0'; fol.style.opacity = '0';
+  });
+  document.addEventListener('mouseenter', () => {
+    cur.style.opacity = '1'; fol.style.opacity = '1';
+  });
 
-    // Add a brief "press" animation to the button
-    themeToggle.style.transform = 'scale(0.85) rotate(20deg)';
-    setTimeout(() => {
-      themeToggle.style.transform = '';
-    }, 200);
+  // grow on hover
+  document.addEventListener('mouseover', e => {
+    if (e.target.closest('a,button,.tc,.proj-card,.blog-card,.pf-btn,.cinfo-item')) {
+      cur.style.width  = '18px'; cur.style.height = '18px';
+      fol.style.width  = '52px'; fol.style.height = '52px';
+      fol.style.opacity = '.4';
+    } else {
+      cur.style.width  = '10px'; cur.style.height = '10px';
+      fol.style.width  = '34px'; fol.style.height = '34px';
+      fol.style.opacity = '1';
+    }
   });
 }
 
-/**
- * Updates the icon inside the theme toggle button.
- * Shows 🌙 moon icon when in dark mode (click to switch to light)
- * Shows ☀️ sun icon when in light mode (click to switch to dark)
- */
-function updateThemeIcon(theme, iconEl) {
-  if (!iconEl) return;
-  if (theme === 'dark') {
-    iconEl.className = 'fas fa-sun';  // In dark mode, show sun to switch to light
-    iconEl.parentElement.title = 'Switch to light mode';
-  } else {
-    iconEl.className = 'fas fa-moon'; // In light mode, show moon to switch to dark
-    iconEl.parentElement.title = 'Switch to dark mode';
-  }
+/* ════════════════════════════════════════════════════════════
+   NAVBAR
+════════════════════════════════════════════════════════════ */
+function initNavbar() {
+  const nav = document.getElementById('navbar');
+  const links = document.querySelectorAll('.nl');
+  if (!nav) return;
+
+  // scrolled class for glass effect
+  const onScroll = () => {
+    nav.classList.toggle('scrolled', window.scrollY > 20);
+    // active link highlight
+    const sections = document.querySelectorAll('section[id]');
+    let current = '';
+    sections.forEach(s => {
+      if (window.scrollY >= s.offsetTop - 120) current = s.id;
+    });
+    links.forEach(l => l.classList.toggle('active', l.dataset.s === current));
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  // smooth scroll on link click
+  links.forEach(l => {
+    l.addEventListener('click', e => {
+      e.preventDefault();
+      const target = document.getElementById(l.dataset.s);
+      if (target) target.scrollIntoView({ behavior: 'smooth' });
+      // close mobile menu
+      const nl = document.getElementById('navLinks');
+      const mb = document.getElementById('menuBtn');
+      if (nl) { nl.classList.remove('open'); if (mb) mb.classList.remove('open'); }
+    });
+  });
 }
 
+/* ════════════════════════════════════════════════════════════
+   MOBILE MENU
+════════════════════════════════════════════════════════════ */
+function initMobileMenu() {
+  const btn = document.getElementById('menuBtn');
+  const nl  = document.getElementById('navLinks');
+  if (!btn || !nl) return;
+  btn.addEventListener('click', () => {
+    btn.classList.toggle('open');
+    nl.classList.toggle('open');
+  });
+}
 
-// ─────────────────────────────────────────────────────────────────
-// 3. NAVBAR - Scroll effects and active link management
-// ─────────────────────────────────────────────────────────────────
-/**
- * The navbar becomes "sticky" with a glass-morphism background
- * when the user scrolls down past a threshold.
- * 
- * We also track which section is currently visible using
- * IntersectionObserver to highlight the correct nav link.
- */
-function initNavbar() {
-  const navbar = document.getElementById('navbar');
-  if (!navbar) return;
+/* ════════════════════════════════════════════════════════════
+   THEME TOGGLE
+════════════════════════════════════════════════════════════ */
+function initTheme() {
+  const btn = document.getElementById('themeBtn');
+  const ico = document.getElementById('themeIco');
+  if (!btn) return;
 
-  // Add glass background when scrolled down more than 50px
-  const handleNavScroll = () => {
-    if (window.scrollY > 50) {
-      navbar.classList.add('scrolled');
+  const apply = (t) => {
+    document.documentElement.setAttribute('data-theme', t);
+    if (ico) {
+      ico.className = t === 'dark' ? 'fas fa-moon' : 'fas fa-sun';
+    }
+    localStorage.setItem('theme', t);
+  };
+
+  const saved = localStorage.getItem('theme') ||
+    (window.matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light');
+  apply(saved);
+
+  btn.addEventListener('click', () => {
+    const cur = document.documentElement.getAttribute('data-theme');
+    apply(cur === 'dark' ? 'light' : 'dark');
+  });
+}
+
+/* ════════════════════════════════════════════════════════════
+   HERO CANVAS — interactive particle web
+════════════════════════════════════════════════════════════ */
+function initHeroCanvas() {
+  const canvas = document.getElementById('heroCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let W, H, particles = [], mouse = { x: -1000, y: -1000 };
+
+  const resize = () => {
+    W = canvas.width  = canvas.offsetWidth;
+    H = canvas.height = canvas.offsetHeight;
+    buildParticles();
+  };
+
+  const buildParticles = () => {
+    const count = Math.floor((W * H) / 14000);
+    particles = Array.from({ length: count }, () => ({
+      x: Math.random() * W, y: Math.random() * H,
+      vx: (Math.random() - .5) * .5, vy: (Math.random() - .5) * .5,
+      r: Math.random() * 2 + 1,
+      alpha: Math.random() * .6 + .2,
+    }));
+  };
+
+  const draw = () => {
+    ctx.clearRect(0, 0, W, H);
+    const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
+    const pColor = isDark ? '165,180,252' : '99,102,241';
+
+    particles.forEach((p, i) => {
+      p.x += p.vx; p.y += p.vy;
+      if (p.x < 0) p.x = W; if (p.x > W) p.x = 0;
+      if (p.y < 0) p.y = H; if (p.y > H) p.y = 0;
+
+      // mouse repulsion
+      const dx = p.x - mouse.x, dy = p.y - mouse.y;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist < 100) {
+        p.x += dx * .04; p.y += dy * .04;
+      }
+
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(${pColor},${p.alpha})`;
+      ctx.fill();
+
+      // lines to nearby particles
+      for (let j = i + 1; j < particles.length; j++) {
+        const p2 = particles[j];
+        const d = Math.hypot(p.x - p2.x, p.y - p2.y);
+        if (d < 130) {
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y); ctx.lineTo(p2.x, p2.y);
+          ctx.strokeStyle = `rgba(${pColor},${(1 - d/130) * .18})`;
+          ctx.lineWidth = .8;
+          ctx.stroke();
+        }
+      }
+    });
+    requestAnimationFrame(draw);
+  };
+
+  window.addEventListener('resize', resize);
+  window.addEventListener('mousemove', e => {
+    const rect = canvas.getBoundingClientRect();
+    mouse.x = e.clientX - rect.left;
+    mouse.y = e.clientY - rect.top;
+  });
+
+  resize();
+  draw();
+}
+
+/* ════════════════════════════════════════════════════════════
+   TYPEWRITER EFFECT
+════════════════════════════════════════════════════════════ */
+function initTypewriter() {
+  const el = document.getElementById('roleTyped');
+  if (!el) return;
+  const phrases = [
+    'REST APIs',
+    'Flask Apps',
+    'Python Scripts',
+    'Database Systems',
+    'Scalable Backends',
+    'Clean Code',
+  ];
+  let pi = 0, ci = 0, del = false;
+  const speed = { type: 80, delete: 40, pause: 1800 };
+
+  const tick = () => {
+    const word = phrases[pi];
+    if (!del) {
+      el.textContent = word.slice(0, ++ci);
+      if (ci === word.length) { del = true; return setTimeout(tick, speed.pause); }
     } else {
-      navbar.classList.remove('scrolled');
+      el.textContent = word.slice(0, --ci);
+      if (ci === 0) { del = false; pi = (pi + 1) % phrases.length; return setTimeout(tick, 400); }
+    }
+    setTimeout(tick, del ? speed.delete : speed.type);
+  };
+  setTimeout(tick, 800);
+}
+
+/* ════════════════════════════════════════════════════════════
+   AOS — Animate On Scroll (lightweight custom impl)
+════════════════════════════════════════════════════════════ */
+function initAOS() {
+  const els = document.querySelectorAll('[data-aos]');
+  if (!els.length) return;
+
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        const delay = e.target.dataset.aosDelay || 0;
+        setTimeout(() => e.target.classList.add('aos-animate'), Number(delay));
+        io.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.12 });
+
+  els.forEach(el => io.observe(el));
+}
+
+/* ════════════════════════════════════════════════════════════
+   SKILL BARS
+════════════════════════════════════════════════════════════ */
+function initSkillBars() {
+  const bars = document.querySelectorAll('.sk-bar');
+  if (!bars.length) return;
+
+  const animate = (bar) => {
+    const w = bar.dataset.width;
+    bar.style.width = w + '%';
+    const pctEl = bar.closest('.sk-item')?.querySelector('.sk-pct');
+    if (pctEl) {
+      const target = parseInt(w);
+      let curr = 0;
+      const step = () => {
+        curr = Math.min(curr + 2, target);
+        pctEl.textContent = curr + '%';
+        if (curr < target) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
     }
   };
 
-  window.addEventListener('scroll', handleNavScroll, { passive: true });
-  handleNavScroll(); // Run once on load in case page starts scrolled
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        const delay = e.target.closest('.sk-item')?.dataset.aosDelay || 0;
+        setTimeout(() => animate(e.target), Number(delay) + 200);
+        io.unobserve(e.target);
+      }
+    });
+  }, { threshold: .3 });
 
-  // Track active section for nav link highlighting
-  const sections = document.querySelectorAll('section[id]');
-  const navLinks = document.querySelectorAll('.nav-link');
+  bars.forEach(b => io.observe(b));
+}
 
-  const sectionObserver = new IntersectionObserver(
-    (entries) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          const id = entry.target.getAttribute('id');
-          navLinks.forEach(link => {
-            link.classList.toggle('active', link.getAttribute('data-section') === id);
-          });
-        }
-      });
+/* ════════════════════════════════════════════════════════════
+   STAT COUNTERS
+════════════════════════════════════════════════════════════ */
+function initStatCounters() {
+  const items = document.querySelectorAll('.stat-n[data-count]');
+  if (!items.length) return;
+
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (!e.isIntersecting) return;
+      const el      = e.target;
+      const target  = parseFloat(el.dataset.count);
+      const suffix  = el.dataset.suffix || '';
+      const dur     = 2000;
+      const start   = performance.now();
+      const isInt   = Number.isInteger(target);
+
+      const tick = (now) => {
+        const p = Math.min((now - start) / dur, 1);
+        const ease = 1 - Math.pow(1 - p, 3);
+        const val  = target * ease;
+        el.textContent = (isInt ? Math.round(val) : val.toFixed(1)) + suffix;
+        if (p < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+      io.unobserve(el);
+    });
+  }, { threshold:.4 });
+
+  items.forEach(el => io.observe(el));
+}
+
+/* ════════════════════════════════════════════════════════════
+   PARALLAX (subtle)
+════════════════════════════════════════════════════════════ */
+function initParallax() {
+  const glow1 = document.querySelector('.hero-glow-1');
+  const glow2 = document.querySelector('.hero-glow-2');
+  if (!glow1 || !glow2) return;
+  window.addEventListener('scroll', () => {
+    const y = window.scrollY;
+    glow1.style.transform = `translateY(${y * .12}px)`;
+    glow2.style.transform = `translateY(${y * -.08}px)`;
+  }, { passive: true });
+}
+
+/* ════════════════════════════════════════════════════════════
+   PROJECTS
+════════════════════════════════════════════════════════════ */
+async function initProjects() {
+  const grid = document.getElementById('projGrid');
+  if (!grid) return;
+
+  let projects = [];
+
+  try {
+    const res  = await fetch('/api/projects');
+    const data = await res.json();
+    if (data.success && data.data.length) {
+      projects = data.data;
+    } else {
+      projects = getDefaultProjects();
+    }
+  } catch {
+    projects = getDefaultProjects();
+  }
+
+  renderProjects(projects, 'all');
+
+  // filter buttons
+  document.querySelectorAll('.pf-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.pf-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderProjects(projects, btn.dataset.filter);
+    });
+  });
+}
+
+function getDefaultProjects() {
+  return [
+    {
+      id:1, title:'Personal Finance Manager',
+      description:'A full-stack Python/Flask web application for managing personal finances with CRUD operations, CSV export, automated backup/restore, and robust data validation.',
+      tech_stack:['Python','Flask','SQLite','HTML','CSS','Bootstrap'],
+      github_url:'https://github.com/Shubham1000patel',
+      live_url: null, category:'personal', featured:1,
+      emoji:'💰'
     },
     {
-      rootMargin: '-20% 0px -70% 0px', // Trigger when section is 20% into view
-      threshold: 0
-    }
-  );
-
-  sections.forEach(section => sectionObserver.observe(section));
-}
-
-
-// ─────────────────────────────────────────────────────────────────
-// 4. MOBILE MENU - Hamburger toggle
-// ─────────────────────────────────────────────────────────────────
-/**
- * On mobile, the nav links are hidden by default.
- * Clicking the hamburger button slides them down.
- * Clicking a nav link or outside the menu closes it.
- */
-function initMobileMenu() {
-  const hamburger = document.getElementById('hamburger');
-  const navLinks = document.getElementById('navLinks');
-  if (!hamburger || !navLinks) return;
-
-  // Toggle menu open/closed
-  hamburger.addEventListener('click', (e) => {
-    e.stopPropagation();
-    const isOpen = navLinks.classList.contains('open');
-    navLinks.classList.toggle('open', !isOpen);
-    hamburger.classList.toggle('active', !isOpen);
-    hamburger.setAttribute('aria-expanded', String(!isOpen));
-  });
-
-  // Close menu when a nav link is clicked (navigate to section)
-  navLinks.querySelectorAll('.nav-link').forEach(link => {
-    link.addEventListener('click', () => {
-      navLinks.classList.remove('open');
-      hamburger.classList.remove('active');
-      hamburger.setAttribute('aria-expanded', 'false');
-    });
-  });
-
-  // Close menu when clicking outside of it
-  document.addEventListener('click', (e) => {
-    if (!hamburger.contains(e.target) && !navLinks.contains(e.target)) {
-      navLinks.classList.remove('open');
-      hamburger.classList.remove('active');
-    }
-  });
-}
-
-
-// ─────────────────────────────────────────────────────────────────
-// 5. TYPEWRITER EFFECT - Hero section animated roles
-// ─────────────────────────────────────────────────────────────────
-/**
- * Cycles through an array of role descriptions in the hero section.
- * Creates a realistic typing effect by adding/removing characters
- * one at a time with randomized delays.
- * 
- * Loop: Type full word → Pause → Delete → Next word → Repeat
- */
-function initTypewriter() {
-  const roleTextEl = document.getElementById('roleText');
-  if (!roleTextEl) return;
-
-  // Roles to cycle through
-  const roles = [
-    'Python Developer',
-    'Backend Engineer',
-    'Flask Framework Expert',
-    'REST API Builder',
-    'Database Architect',
-    'Problem Solver'
+      id:2, title:'Internal Web Apps @ SCS',
+      description:'Built and maintained 3 internal web applications handling 10,000+ daily transactions with REST API integration and 99.9% system uptime.',
+      tech_stack:['Python','Flask','MySQL','REST API','Git'],
+      github_url: null, live_url: null, category:'professional', featured:1,
+      emoji:'🏢'
+    },
+    {
+      id:3, title:'Influencer Hub',
+      description:'Responsive influencer profile showcase built with HTML, CSS, and WordPress. Clean design with mobile-first approach and SEO optimization.',
+      tech_stack:['HTML','CSS','WordPress','Bootstrap','SEO'],
+      github_url:'https://github.com/Shubham1000patel',
+      live_url: null, category:'personal', featured:0,
+      emoji:'📱'
+    },
+    {
+      id:4, title:'REST API Service',
+      description:'Designed and implemented RESTful API endpoints following MVC architecture with proper authentication, error handling, and documentation.',
+      tech_stack:['Python','Flask','REST API','JSON','Postman'],
+      github_url:'https://github.com/Shubham1000patel',
+      live_url: null, category:'professional', featured:0,
+      emoji:'🔌'
+    },
+    {
+      id:5, title:'Database Automation Scripts',
+      description:'Python automation scripts for database management including automated backups, data validation, and scheduled task execution with error reporting.',
+      tech_stack:['Python','SQLite','MySQL','OOP','Automation'],
+      github_url:'https://github.com/Shubham1000patel',
+      live_url: null, category:'personal', featured:0,
+      emoji:'⚙️'
+    },
   ];
+}
 
-  let roleIndex = 0;       // Which role we're currently typing
-  let charIndex = 0;       // Which character we're at in the current role
-  let isDeleting = false;  // Whether we're currently deleting
-  let isPaused = false;    // Whether we're pausing between type/delete phases
+function renderProjects(projects, filter) {
+  const grid = document.getElementById('projGrid');
+  if (!grid) return;
 
-  function type() {
-    const currentRole = roles[roleIndex];
+  const filtered = filter === 'all'
+    ? projects
+    : projects.filter(p => p.category === filter);
 
-    if (isPaused) {
-      isPaused = false;
-      setTimeout(type, 500);
+  if (!filtered.length) {
+    grid.innerHTML = `<div class="proj-loading">
+      <i class="fas fa-folder-open"></i> No projects in this category yet.
+    </div>`;
+    return;
+  }
+
+  grid.innerHTML = filtered.map((p, i) => {
+    const tech = Array.isArray(p.tech_stack)
+      ? p.tech_stack
+      : (p.tech_stack ? p.tech_stack.split(',').map(t => t.trim()) : []);
+
+    const catColors = {
+      professional:'rgba(16,185,129,.8)',
+      personal:    'rgba(99,102,241,.8)',
+      college:     'rgba(245,158,11,.8)',
+    };
+    const catBg = catColors[p.category] || catColors.personal;
+    const emoji = p.emoji || getProjectEmoji(p.category);
+
+    return `
+    <div class="proj-card" data-aos="fade-up" data-aos-delay="${i * 80}">
+      <div class="proj-img-wrap">
+        <div class="proj-placeholder">${emoji}</div>
+        <span class="proj-cat-badge" style="background:${catBg}">${p.category}</span>
+        ${p.featured ? '<span class="proj-featured-badge"><i class="fas fa-star"></i> Featured</span>' : ''}
+      </div>
+      <div class="proj-body">
+        <h3 class="proj-title">${escHtml(p.title)}</h3>
+        <p class="proj-desc">${escHtml(p.description)}</p>
+        <div class="proj-tech">
+          ${tech.map(t => `<span class="proj-tech-tag">${escHtml(t)}</span>`).join('')}
+        </div>
+        <div class="proj-links">
+          ${p.github_url
+            ? `<a href="${p.github_url}" target="_blank" rel="noopener" class="pl-btn">
+                <i class="fab fa-github"></i> Code
+               </a>`
+            : ''}
+          ${p.live_url
+            ? `<a href="${p.live_url}" target="_blank" rel="noopener" class="pl-btn primary">
+                <i class="fas fa-external-link-alt"></i> Live Demo
+               </a>`
+            : `<span class="pl-btn" style="opacity:.45;cursor:default"><i class="fas fa-lock"></i> Private</span>`}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // re-observe new elements
+  initAOS();
+}
+
+function getProjectEmoji(cat) {
+  return { professional:'🏢', personal:'💡', college:'🎓' }[cat] || '🚀';
+}
+
+/* ════════════════════════════════════════════════════════════
+   GITHUB
+════════════════════════════════════════════════════════════ */
+async function initGitHub() {
+  const el = document.getElementById('ghContent');
+  if (!el) return;
+
+  try {
+    const res  = await fetch('/api/github');
+    const data = await res.json();
+
+    if (!data.success || !data.data) {
+      el.innerHTML = renderGhFallback();
       return;
     }
 
-    if (isDeleting) {
-      // Remove one character
-      charIndex--;
-      roleTextEl.textContent = currentRole.substring(0, charIndex);
+    const { login, name, bio, avatar_url, html_url, public_repos, followers, following, repos } = data.data;
 
-      if (charIndex === 0) {
-        // Finished deleting → move to next role
-        isDeleting = false;
-        roleIndex = (roleIndex + 1) % roles.length;
-        setTimeout(type, 400); // Pause before typing next role
-        return;
-      }
+    const langColors = {
+      Python:'#3572A5', JavaScript:'#f1e05a', TypeScript:'#2b7489',
+      HTML:'#e34c26', CSS:'#563d7c', Shell:'#89e051',
+      Java:'#b07219', 'C++':'#f34b7d', Go:'#00ADD8',
+    };
 
-      // Delete at slightly faster speed than typing
-      setTimeout(type, 50 + Math.random() * 30);
+    el.innerHTML = `
+    <div class="gh-profile-card" data-aos="fade-up">
+      ${avatar_url
+        ? `<img src="${avatar_url}" alt="${name}" class="gh-avatar" loading="lazy">`
+        : `<div class="gh-avatar-placeholder">${(name||login||'S')[0]}</div>`}
+      <div class="gh-info">
+        <div class="gh-name">${name || login}</div>
+        <div class="gh-bio">${bio || 'Python Backend Developer — building robust APIs & systems.'}</div>
+        <div class="gh-stats">
+          <div class="gh-stat"><span class="gh-stat-n">${public_repos}</span><span class="gh-stat-l">Repositories</span></div>
+          <div class="gh-stat"><span class="gh-stat-n">${followers}</span><span class="gh-stat-l">Followers</span></div>
+          <div class="gh-stat"><span class="gh-stat-n">${following}</span><span class="gh-stat-l">Following</span></div>
+        </div>
+      </div>
+      <a href="${html_url}" target="_blank" rel="noopener" class="gh-profile-link">
+        <i class="fab fa-github"></i> View Profile
+      </a>
+    </div>
 
+    <div class="gh-repos-grid">
+      ${repos.map((r, i) => {
+        const lc = langColors[r.language] || '#6366f1';
+        return `
+        <a href="${r.url}" target="_blank" rel="noopener" class="gh-repo-card" data-aos="zoom-in" data-aos-delay="${i * 80}">
+          <div class="gh-repo-name">
+            <i class="fas fa-code-branch" style="color:var(--a2)"></i>
+            ${escHtml(r.name)}
+          </div>
+          <p class="gh-repo-desc">${escHtml(r.description || 'No description provided.')}</p>
+          <div class="gh-repo-meta">
+            ${r.language ? `<span class="gh-repo-lang">
+              <span class="lang-dot" style="background:${lc}"></span>${r.language}
+            </span>` : ''}
+            <span class="gh-repo-stars"><i class="fas fa-star"></i>${r.stars}</span>
+            <span class="gh-repo-forks"><i class="fas fa-code-branch"></i>${r.forks}</span>
+          </div>
+        </a>`;
+      }).join('')}
+    </div>`;
+
+    initAOS();
+  } catch {
+    el.innerHTML = renderGhFallback();
+  }
+}
+
+function renderGhFallback() {
+  return `
+  <div class="gh-profile-card" data-aos="fade-up">
+    <div class="gh-avatar-placeholder">S</div>
+    <div class="gh-info">
+      <div class="gh-name">Shubham Patel</div>
+      <div class="gh-bio">Python Backend Developer — building robust APIs & scalable systems.</div>
+      <div class="gh-stats">
+        <div class="gh-stat"><span class="gh-stat-n">5+</span><span class="gh-stat-l">Repositories</span></div>
+        <div class="gh-stat"><span class="gh-stat-n">—</span><span class="gh-stat-l">Followers</span></div>
+      </div>
+    </div>
+    <a href="https://github.com/Shubham1000patel" target="_blank" rel="noopener" class="gh-profile-link">
+      <i class="fab fa-github"></i> View on GitHub
+    </a>
+  </div>
+  <p style="text-align:center;color:var(--t3);padding:32px 0">GitHub data temporarily unavailable.</p>`;
+}
+
+/* ════════════════════════════════════════════════════════════
+   BLOG
+════════════════════════════════════════════════════════════ */
+async function initBlog() {
+  const grid = document.getElementById('blogGrid');
+  if (!grid) return;
+
+  try {
+    const res  = await fetch('/api/blog');
+    const data = await res.json();
+
+    if (data.success && data.data.length) {
+      renderBlog(data.data);
     } else {
-      // Add one character
-      charIndex++;
-      roleTextEl.textContent = currentRole.substring(0, charIndex);
-
-      if (charIndex === currentRole.length) {
-        // Finished typing → pause, then start deleting
-        isPaused = true;
-        isDeleting = true;
-        setTimeout(type, 2000); // Pause 2s before deleting
-        return;
-      }
-
-      // Type with natural variation in speed
-      setTimeout(type, 80 + Math.random() * 60);
+      grid.innerHTML = renderBlogPlaceholder();
     }
-  }
-
-  // Start after a brief initial delay
-  setTimeout(type, 1500);
-}
-
-
-// ─────────────────────────────────────────────────────────────────
-// 6. PARTICLE BACKGROUND - Hero floating dots
-// ─────────────────────────────────────────────────────────────────
-/**
- * Creates small floating particle dots in the hero section.
- * Each particle has a random position, size, speed, and delay.
- * They float upward and fade out using CSS animations.
- */
-function initParticles() {
-  const container = document.getElementById('heroParticles');
-  if (!container) return;
-
-  const particleCount = 25; // Number of particles
-
-  for (let i = 0; i < particleCount; i++) {
-    const particle = document.createElement('div');
-    particle.className = 'particle';
-
-    // Random properties for each particle
-    const size = Math.random() * 3 + 1;      // Size: 1-4px
-    const left = Math.random() * 100;         // Left position: 0-100%
-    const delay = Math.random() * 15;         // Animation start delay: 0-15s
-    const duration = Math.random() * 10 + 8; // Animation duration: 8-18s
-    const opacity = Math.random() * 0.5 + 0.1; // Opacity: 0.1-0.6
-
-    particle.style.cssText = `
-      width: ${size}px;
-      height: ${size}px;
-      left: ${left}%;
-      bottom: -10px;
-      opacity: ${opacity};
-      animation-duration: ${duration}s;
-      animation-delay: ${delay}s;
-    `;
-
-    container.appendChild(particle);
+  } catch {
+    grid.innerHTML = renderBlogPlaceholder();
   }
 }
 
+function renderBlog(posts) {
+  const grid = document.getElementById('blogGrid');
+  if (!grid) return;
 
-// ─────────────────────────────────────────────────────────────────
-// 7. SCROLL ANIMATIONS (Custom AOS - Animate On Scroll)
-// ─────────────────────────────────────────────────────────────────
-/**
- * We implement a lightweight custom AOS (Animate on Scroll) system
- * instead of using the full AOS library to keep bundle size small.
- * 
- * Elements with [data-aos] attribute start hidden (defined in CSS)
- * and get the .aos-animate class when they enter the viewport.
- * The CSS transitions handle the actual animation.
- */
-function initScrollAnimations() {
-  const animatedElements = document.querySelectorAll('[data-aos]');
-  if (!animatedElements.length) return;
+  grid.innerHTML = posts.map((p, i) => {
+    const tags = Array.isArray(p.tags) ? p.tags : JSON.parse(p.tags || '[]');
+    const date = new Date(p.created_at).toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' });
+    const readTime = Math.ceil((p.excerpt || '').split(' ').length / 200) + ' min read';
 
-  const observerOptions = {
-    threshold: 0.1,                  // Trigger when 10% of element is visible
-    rootMargin: '0px 0px -60px 0px'  // Slight bottom offset
-  };
+    return `
+    <article class="blog-card" data-post-id="${p.id}" data-aos="fade-up" data-aos-delay="${i * 90}">
+      <div class="blog-cover">
+        ${p.cover_image
+          ? `<img src="${escHtml(p.cover_image)}" alt="${escHtml(p.title)}" class="blog-cover-img" loading="lazy">`
+          : `<div class="blog-cover-placeholder">${getBlogEmoji(tags)}</div>`}
+        <span class="blog-views-badge"><i class="fas fa-eye"></i> ${p.views}</span>
+      </div>
+      <div class="blog-body">
+        <div class="blog-tags">
+          ${tags.slice(0,3).map(t => `<span class="blog-tag">${escHtml(t)}</span>`).join('')}
+        </div>
+        <h3 class="blog-title">${escHtml(p.title)}</h3>
+        <p class="blog-excerpt">${escHtml(p.excerpt)}</p>
+        <div class="blog-meta">
+          <span class="blog-date"><i class="fas fa-calendar-alt" style="margin-right:5px;color:var(--a2)"></i>${date}</span>
+          <span class="blog-read-more">
+            <i class="fas fa-clock" style="color:var(--a2)"></i>${readTime}
+            <i class="fas fa-arrow-right" style="color:var(--a2)"></i>
+          </span>
+        </div>
+      </div>
+    </article>`;
+  }).join('');
 
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        const delay = entry.target.getAttribute('data-aos-delay') || 0;
-        setTimeout(() => {
-          entry.target.classList.add('aos-animate');
-        }, parseInt(delay));
-        // Stop observing after animation plays (better performance)
-        observer.unobserve(entry.target);
-      }
-    });
-  }, observerOptions);
+  // click to open modal
+  document.querySelectorAll('.blog-card').forEach(card => {
+    card.addEventListener('click', () => openBlogPost(card.dataset.postId));
+  });
 
-  animatedElements.forEach(el => observer.observe(el));
+  initAOS();
 }
 
-
-// ─────────────────────────────────────────────────────────────────
-// 8. SKILL BAR ANIMATIONS - Progress bars fill on scroll
-// ─────────────────────────────────────────────────────────────────
-/**
- * Skill progress bars start at 0% width (CSS default).
- * When the skills section scrolls into view, we animate
- * the bars to their target width (stored in data-width attribute).
- * 
- * CSS transition handles the smooth animation:
- * transition: width 1.2s cubic-bezier(0.4, 0, 0.2, 1)
- */
-function initSkillBars() {
-  const skillFills = document.querySelectorAll('.skill-fill');
-  if (!skillFills.length) return;
-
-  const skillObserver = new IntersectionObserver(
-    (entries) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          const skillSection = entry.target;
-          // Find all skill bars within this section and animate them
-          skillSection.querySelectorAll('.skill-fill').forEach((bar, index) => {
-            const targetWidth = bar.getAttribute('data-width') || 0;
-            // Stagger the animations slightly for a nice cascading effect
-            setTimeout(() => {
-              bar.style.width = targetWidth + '%';
-            }, index * 120);
-          });
-          skillObserver.unobserve(skillSection);
-        }
-      });
-    },
-    { threshold: 0.2 }
-  );
-
-  // Observe the skills section container
-  const skillsSection = document.getElementById('skills');
-  if (skillsSection) {
-    skillObserver.observe(skillsSection);
-  }
+function getBlogEmoji(tags) {
+  const t = (tags || []).join(' ').toLowerCase();
+  if (t.includes('python')) return '🐍';
+  if (t.includes('flask'))  return '🌶';
+  if (t.includes('sql'))    return '🗄️';
+  if (t.includes('git'))    return '🌿';
+  if (t.includes('api'))    return '🔌';
+  return '📝';
 }
 
-
-// ─────────────────────────────────────────────────────────────────
-// 9. COUNTER ANIMATION - Numbers count up on scroll
-// ─────────────────────────────────────────────────────────────────
-/**
- * Elements with class .counter and data-target="N" will animate
- * from 0 to N when they enter the viewport.
- * Uses requestAnimationFrame for smooth 60fps animation.
- */
-function initCounters() {
-  const counters = document.querySelectorAll('.counter');
-  if (!counters.length) return;
-
-  const counterObserver = new IntersectionObserver(
-    (entries) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          animateCounter(entry.target);
-          counterObserver.unobserve(entry.target);
-        }
-      });
-    },
-    { threshold: 0.5 }
-  );
-
-  counters.forEach(counter => counterObserver.observe(counter));
+function renderBlogPlaceholder() {
+  return `
+  <div class="blog-empty">
+    <i class="fas fa-pen-nib"></i>
+    <h3>Blog Posts Coming Soon</h3>
+    <p>I'm working on articles about Python, Flask, REST APIs, and backend development.<br>Stay tuned!</p>
+  </div>`;
 }
 
-/**
- * Animates a counter element from 0 to its data-target value.
- * @param {HTMLElement} el - The element to animate
- */
-function animateCounter(el) {
-  const target = parseInt(el.getAttribute('data-target') || '0', 10);
-  const duration = 1500; // Animation duration in ms
-  const startTime = performance.now();
+/* ════════════════════════════════════════════════════════════
+   BLOG MODAL
+════════════════════════════════════════════════════════════ */
+function initBlogModal() {
+  const overlay = document.getElementById('blogModal');
+  const closeBtn = document.getElementById('modalClose');
+  if (!overlay) return;
 
-  function update(currentTime) {
-    const elapsed = currentTime - startTime;
-    const progress = Math.min(elapsed / duration, 1);
-    // Ease-out: fast at start, slows at end
-    const eased = 1 - Math.pow(1 - progress, 3);
-    const current = Math.round(eased * target);
+  closeBtn?.addEventListener('click', closeBlogModal);
+  overlay.addEventListener('click', e => { if (e.target === overlay) closeBlogModal(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeBlogModal(); });
+}
 
-    el.textContent = current;
+async function openBlogPost(id) {
+  const overlay = document.getElementById('blogModal');
+  const content = document.getElementById('modalContent');
+  if (!overlay || !content) return;
 
-    if (progress < 1) {
-      requestAnimationFrame(update);
+  overlay.style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+  content.innerHTML = '<div style="text-align:center;padding:60px"><i class="fas fa-spinner fa-spin" style="font-size:2rem;color:var(--a2)"></i></div>';
+
+  try {
+    // Try fetching by slug first from the list
+    const res  = await fetch('/api/blog');
+    const data = await res.json();
+    const post = data.data?.find(p => String(p.id) === String(id));
+
+    if (post) {
+      const tags = Array.isArray(post.tags) ? post.tags : JSON.parse(post.tags || '[]');
+      const date = new Date(post.created_at).toLocaleDateString('en-US', { month:'long', day:'numeric', year:'numeric' });
+
+      // Try to fetch full content
+      let fullContent = post.excerpt || '';
+      try {
+        const pr = await fetch(`/api/blog/${post.slug}`);
+        const pd = await pr.json();
+        if (pd.success) fullContent = pd.data.content || fullContent;
+      } catch {}
+
+      content.innerHTML = `
+        <h2 class="modal-post-title">${escHtml(post.title)}</h2>
+        <div class="modal-post-meta">
+          <span><i class="fas fa-calendar"></i> ${date}</span>
+          <span><i class="fas fa-eye"></i> ${post.views} views</span>
+          ${tags.map(t => `<span class="blog-tag">${escHtml(t)}</span>`).join('')}
+        </div>
+        <div class="modal-post-content">${renderMarkdown(fullContent)}</div>`;
+    } else {
+      content.innerHTML = '<p style="color:var(--t3);text-align:center;padding:40px">Post not found.</p>';
     }
+  } catch {
+    content.innerHTML = '<p style="color:var(--t3);text-align:center;padding:40px">Could not load post.</p>';
   }
-
-  requestAnimationFrame(update);
 }
 
+function closeBlogModal() {
+  const overlay = document.getElementById('blogModal');
+  if (overlay) overlay.style.display = 'none';
+  document.body.style.overflow = '';
+}
 
-// ─────────────────────────────────────────────────────────────────
-// 10. CONTACT FORM - AJAX submission with validation
-// ─────────────────────────────────────────────────────────────────
-/**
- * Handles the contact form without page reload (AJAX).
- * 
- * Flow:
- * 1. User fills form and clicks Submit
- * 2. We validate all fields client-side (immediate feedback)
- * 3. If valid, send POST request to /api/contact
- * 4. Show success or error message
- * 5. Reset form on success
- * 
- * The backend stores the message in Cloudflare D1 (SQLite) database.
- */
+// Minimal Markdown → HTML converter
+function renderMarkdown(text) {
+  if (!text) return '';
+  return text
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/## (.+)/g,'<h2>$1</h2>')
+    .replace(/### (.+)/g,'<h3>$1</h3>')
+    .replace(/# (.+)/g,'<h1>$1</h1>')
+    .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
+    .replace(/`([^`]+)`/g,'<code>$1</code>')
+    .replace(/```[\s\S]*?```/g, m => `<pre><code>${m.slice(3,-3).trim()}</code></pre>`)
+    .replace(/\n\n/g,'</p><p>')
+    .replace(/^(.)/,'<p>$1')
+    .replace(/(.)$/,'$1</p>');
+}
+
+/* ════════════════════════════════════════════════════════════
+   CONTACT FORM
+════════════════════════════════════════════════════════════ */
 function initContactForm() {
-  const form = document.getElementById('contactForm');
+  const form   = document.getElementById('contactForm');
+  const alert  = document.getElementById('fAlert');
+  const charEl = document.getElementById('fcharCnt');
+  const msgEl  = document.getElementById('fmessage');
+  const submitBtn = document.getElementById('fsubmit');
+  const submitTxt = document.getElementById('fsubmitTxt');
   if (!form) return;
 
-  const nameInput    = document.getElementById('name');
-  const emailInput   = document.getElementById('email');
-  const subjectInput = document.getElementById('subject');
-  const messageInput = document.getElementById('message');
-  const submitBtn    = document.getElementById('submitBtn');
-  const submitText   = document.getElementById('submitText');
-  const formAlert    = document.getElementById('formAlert');
-  const charCount    = document.getElementById('charCount');
-
-  // ── Character Counter for Message ──
-  if (messageInput && charCount) {
-    messageInput.addEventListener('input', () => {
-      const count = messageInput.value.length;
-      charCount.textContent = count;
-      // Turn red when approaching limit
-      charCount.style.color = count > 4500 ? 'var(--error)' : 'var(--text-muted)';
-    });
-  }
-
-  // ── Real-time Input Validation ──
-  // Show errors as user types (after first blur/touch)
-  [nameInput, emailInput, subjectInput, messageInput].forEach(input => {
-    if (!input) return;
-    let hasBlurred = false;
-
-    input.addEventListener('blur', () => {
-      hasBlurred = true;
-      validateField(input);
-    });
-
-    input.addEventListener('input', () => {
-      if (hasBlurred) validateField(input);
-    });
+  // character counter
+  msgEl?.addEventListener('input', () => {
+    if (charEl) charEl.textContent = msgEl.value.length;
   });
 
-  // ── Form Submit Handler ──
   form.addEventListener('submit', async (e) => {
-    e.preventDefault(); // Prevent default HTML form submission
+    e.preventDefault();
 
-    // Validate all fields and collect any errors
-    const isNameValid    = validateField(nameInput);
-    const isEmailValid   = validateField(emailInput);
-    const isSubjectValid = validateField(subjectInput);
-    const isMessageValid = validateField(messageInput);
+    const name    = document.getElementById('fname')?.value.trim();
+    const email   = document.getElementById('femail')?.value.trim();
+    const subject = document.getElementById('fsubject')?.value.trim();
+    const message = msgEl?.value.trim();
 
-    // If any field is invalid, stop here
-    if (!isNameValid || !isEmailValid || !isSubjectValid || !isMessageValid) {
-      // Shake the form to indicate error
-      form.style.animation = 'none';
-      form.offsetHeight; // Trigger reflow
-      form.style.animation = 'shake 0.4s ease';
-      return;
-    }
+    // Clear errors
+    ['fName','fEmail','fSubject','fMsg'].forEach(id => {
+      const el = document.getElementById(id + 'Err');
+      if (el) el.textContent = '';
+    });
+    const nameErr    = document.getElementById('fnameErr');
+    const emailErr   = document.getElementById('femailErr');
+    const subjectErr = document.getElementById('fsubjectErr');
+    const msgErr     = document.getElementById('fmsgErr');
 
-    // ── Send Request ──
-    setSubmitLoading(true, submitBtn, submitText);
-    hideAlert(formAlert);
+    // Validate
+    let valid = true;
+    if (!name)    { if (nameErr)    nameErr.textContent    = 'Name is required.';           valid = false; }
+    if (!email)   { if (emailErr)   emailErr.textContent   = 'Email is required.';          valid = false; }
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+                  { if (emailErr)   emailErr.textContent   = 'Enter a valid email.';        valid = false; }
+    if (!subject) { if (subjectErr) subjectErr.textContent = 'Subject is required.';        valid = false; }
+    if (!message) { if (msgErr)     msgErr.textContent     = 'Message is required.';        valid = false; }
+    else if (message.length < 10)
+                  { if (msgErr)     msgErr.textContent     = 'Message too short (min 10).'; valid = false; }
+    if (!valid) return;
+
+    // Submit
+    if (submitBtn) submitBtn.disabled = true;
+    if (submitTxt) submitTxt.textContent = 'Sending…';
 
     try {
-      const response = await fetch('/api/contact', {
+      const res = await fetch('/api/contact', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          name:    nameInput.value.trim(),
-          email:   emailInput.value.trim(),
-          subject: subjectInput.value.trim(),
-          message: messageInput.value.trim(),
-        }),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, subject, message }),
       });
-
-      const data = await response.json();
+      const data = await res.json();
 
       if (data.success) {
-        // ✅ Success
-        showAlert(formAlert, 'success', '✅ ' + data.message);
+        if (alert) {
+          alert.className = 'f-alert success';
+          alert.innerHTML = `<i class="fas fa-check-circle"></i> ${escHtml(data.message)}`;
+        }
         form.reset();
-        if (charCount) charCount.textContent = '0';
-        // Scroll to the alert so user sees the success message
-        formAlert.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        if (charEl) charEl.textContent = '0';
       } else {
-        // ❌ API returned an error
-        showAlert(formAlert, 'error', '❌ ' + (data.error || 'Something went wrong. Please try again.'));
+        throw new Error(data.error || 'Failed to send.');
       }
-
-    } catch (error) {
-      // ❌ Network error
-      console.error('Contact form error:', error);
-      showAlert(formAlert, 'error', '❌ Network error. Please check your connection and try again.');
+    } catch (err) {
+      if (alert) {
+        alert.className = 'f-alert error';
+        alert.innerHTML = `<i class="fas fa-exclamation-circle"></i> ${escHtml(err.message || 'Something went wrong.')}`;
+      }
     } finally {
-      setSubmitLoading(false, submitBtn, submitText);
+      if (submitBtn) submitBtn.disabled = false;
+      if (submitTxt) submitTxt.textContent = 'Send Message';
     }
   });
 }
 
-/**
- * Validates a single form field and shows/hides its error message.
- * @param {HTMLElement} input - The input/textarea element to validate
- * @returns {boolean} - Whether the field is valid
- */
-function validateField(input) {
-  if (!input) return false;
-
-  const fieldId = input.id;
-  const errorEl = document.getElementById(fieldId + 'Error');
-  const value = input.value.trim();
-
-  let errorMessage = '';
-
-  switch (fieldId) {
-    case 'name':
-      if (!value) {
-        errorMessage = 'Please enter your full name.';
-      } else if (value.length < 2) {
-        errorMessage = 'Name must be at least 2 characters.';
-      } else if (value.length > 100) {
-        errorMessage = 'Name cannot exceed 100 characters.';
-      }
-      break;
-
-    case 'email':
-      if (!value) {
-        errorMessage = 'Please enter your email address.';
-      } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
-        errorMessage = 'Please enter a valid email address.';
-      }
-      break;
-
-    case 'subject':
-      if (!value) {
-        errorMessage = 'Please enter a subject.';
-      } else if (value.length < 3) {
-        errorMessage = 'Subject must be at least 3 characters.';
-      } else if (value.length > 200) {
-        errorMessage = 'Subject cannot exceed 200 characters.';
-      }
-      break;
-
-    case 'message':
-      if (!value) {
-        errorMessage = 'Please enter your message.';
-      } else if (value.length < 10) {
-        errorMessage = 'Message must be at least 10 characters.';
-      } else if (value.length > 5000) {
-        errorMessage = 'Message cannot exceed 5000 characters.';
-      }
-      break;
-  }
-
-  // Update UI
-  if (errorEl) {
-    errorEl.textContent = errorMessage;
-  }
-
-  if (errorMessage) {
-    input.classList.add('error');
-    return false;
-  } else {
-    input.classList.remove('error');
-    return true;
-  }
-}
-
-/**
- * Shows/hides the loading state on the submit button.
- */
-function setSubmitLoading(isLoading, btn, textEl) {
-  if (!btn || !textEl) return;
-  if (isLoading) {
-    btn.classList.add('loading');
-    btn.disabled = true;
-    textEl.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending...';
-  } else {
-    btn.classList.remove('loading');
-    btn.disabled = false;
-    textEl.innerHTML = 'Send Message';
-  }
-}
-
-/**
- * Shows the form alert with success or error styling.
- */
-function showAlert(alertEl, type, message) {
-  if (!alertEl) return;
-  alertEl.className = 'form-alert ' + type;
-  alertEl.innerHTML = message;
-  alertEl.style.display = 'flex';
-}
-
-/**
- * Hides the form alert.
- */
-function hideAlert(alertEl) {
-  if (!alertEl) return;
-  alertEl.style.display = 'none';
-  alertEl.className = 'form-alert';
-}
-
-
-// ─────────────────────────────────────────────────────────────────
-// 11. BACK TO TOP BUTTON
-// ─────────────────────────────────────────────────────────────────
-/**
- * A "scroll to top" button appears in the bottom-right corner
- * when the user has scrolled down more than 400px.
- * Clicking it smoothly scrolls back to the top.
- */
+/* ════════════════════════════════════════════════════════════
+   BACK TO TOP
+════════════════════════════════════════════════════════════ */
 function initBackToTop() {
-  const backToTopBtn = document.getElementById('backToTop');
-  if (!backToTopBtn) return;
-
-  // Show/hide based on scroll position
+  const btn = document.getElementById('btt');
+  if (!btn) return;
   window.addEventListener('scroll', () => {
-    if (window.scrollY > 400) {
-      backToTopBtn.classList.add('visible');
-    } else {
-      backToTopBtn.classList.remove('visible');
-    }
+    btn.classList.toggle('visible', window.scrollY > 500);
   }, { passive: true });
-
-  // Scroll to top when clicked
-  backToTopBtn.addEventListener('click', () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  });
+  btn.addEventListener('click', () => window.scrollTo({ top:0, behavior:'smooth' }));
 }
 
-
-// ─────────────────────────────────────────────────────────────────
-// 12. SMOOTH SCROLL - Enhanced scroll for anchor links
-// ─────────────────────────────────────────────────────────────────
-/**
- * Intercepts clicks on # anchor links and adds smooth scrolling
- * with proper offset for the fixed navbar height.
- */
-function initSmoothScroll() {
-  document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-    anchor.addEventListener('click', (e) => {
-      const targetId = anchor.getAttribute('href');
-      if (!targetId || targetId === '#') return;
-
-      const targetEl = document.querySelector(targetId);
-      if (!targetEl) return;
-
-      e.preventDefault();
-
-      // Account for the fixed navbar height
-      const navbarHeight = parseInt(
-        getComputedStyle(document.documentElement).getPropertyValue('--navbar-height') || '70'
-      );
-
-      const targetPos = targetEl.getBoundingClientRect().top + window.scrollY - navbarHeight;
-      window.scrollTo({ top: targetPos, behavior: 'smooth' });
-    });
-  });
+/* ════════════════════════════════════════════════════════════
+   UTILITIES
+════════════════════════════════════════════════════════════ */
+function escHtml(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;')
+    .replace(/'/g,'&#39;');
 }
-
-
-// ─────────────────────────────────────────────────────────────────
-// UTILITY: Add keyframe animation for form shake effect
-// ─────────────────────────────────────────────────────────────────
-/**
- * We inject a shake keyframe animation into the page for form error feedback.
- * This is done in JavaScript since it's a one-time utility animation.
- */
-(function addShakeAnimation() {
-  const style = document.createElement('style');
-  style.textContent = `
-    @keyframes shake {
-      0%, 100% { transform: translateX(0);   }
-      20%       { transform: translateX(-6px); }
-      40%       { transform: translateX(6px);  }
-      60%       { transform: translateX(-4px); }
-      80%       { transform: translateX(4px);  }
-    }
-  `;
-  document.head.appendChild(style);
-})();
-
-
-// ─────────────────────────────────────────────────────────────────
-// UTILITY: Debounce function for performance-sensitive listeners
-// ─────────────────────────────────────────────────────────────────
-/**
- * Debounce limits how often a function can fire.
- * Useful for scroll/resize events that fire many times per second.
- * 
- * @param {Function} fn - Function to debounce
- * @param {number} delay - Delay in milliseconds
- * @returns {Function} - Debounced version
- */
-function debounce(fn, delay) {
-  let timeoutId;
-  return function (...args) {
-    clearTimeout(timeoutId);
-    timeoutId = setTimeout(() => fn.apply(this, args), delay);
-  };
-}
-
-// Performance: Use passive event listeners for scroll
-// (already done above with { passive: true })
-
-// ─────────────────────────────────────────────────────────────────
-// ANALYTICS / EASTER EGG (console greeting for devs)
-// ─────────────────────────────────────────────────────────────────
-window.addEventListener('load', () => {
-  console.log('%c👋 Hi there, fellow developer!', 'font-size: 18px; font-weight: bold; color: #6366f1;');
-  console.log('%cYou found the console! This portfolio is built with:', 'color: #94a3b8;');
-  console.log('%c• Hono (Edge Framework) + TypeScript', 'color: #10b981;');
-  console.log('%c• Cloudflare Pages (Edge Deployment)', 'color: #f97316;');
-  console.log('%c• Cloudflare D1 (SQLite Database)', 'color: #3b82f6;');
-  console.log('%c• Vanilla JS (No frameworks needed!)', 'color: #a855f7;');
-  console.log('%cCheck out the code at: github.com/Shubham1000patel', 'color: #6366f1; font-weight: bold;');
-});
