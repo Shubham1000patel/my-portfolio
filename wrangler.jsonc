@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "shubham-patel-portfolio",
+  "compatibility_date": "2026-03-06",
+  "pages_build_output_dir": "./dist",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+
+  // D1 SQLite Database for storing contact form submissions
+  // The "binding" name (DB) is used in the Hono TypeScript code to access the database
+  // "database_name" is the human-readable name created on Cloudflare
+  // "database_id" will be filled in after running: npx wrangler d1 create shubham-portfolio-db
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "shubham-portfolio-db",
+      "database_id": "local-dev-placeholder"
+    }
+  ]
+}
